@@ -1,0 +1,305 @@
+.personal-quota {
+  --quota-paper: #f8f7f2;
+  --quota-raised: #fffefa;
+  --quota-rail: #f1f0e9;
+  --quota-line: #d5d7cb;
+  --quota-edge: #bfc4b4;
+  --quota-sage: #849471;
+  --quota-deep: #33402e;
+  --quota-fill: #59664d;
+  --quota-tint: #f0f2e9;
+  --quota-stale: #925037;
+  container-type: inline-size;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  color: var(--ink);
+}
+
+.dashboard-page .panel.personal-quota {
+  padding: clamp(12px, 2vw, 22px);
+  border-color: var(--quota-line);
+  background: var(--quota-paper);
+}
+
+.personal-quota h2,
+.personal-quota h3,
+.personal-quota h4,
+.personal-quota p,
+.personal-quota dl,
+.personal-quota dd { margin: 0; }
+
+.personal-quota__header h2 {
+  font: 700 24px/1.15 var(--font-display);
+  letter-spacing: -0.025em;
+}
+
+.personal-quota__workspace {
+  display: grid;
+  grid-template-columns: 268px minmax(0, 1fr);
+  border: 1px solid var(--quota-edge);
+  border-radius: 10px;
+  background: var(--quota-raised);
+}
+
+.personal-quota__rail {
+  min-width: 0;
+  padding: 13px 10px;
+  border-inline-end: 1px solid var(--quota-line);
+  border-radius: 9px 0 0 9px;
+  background: var(--quota-rail);
+}
+
+.personal-quota__rail-head,
+.personal-quota__detail-head,
+.personal-quota__section-head,
+.personal-quota__limit-head,
+.personal-quota__limit-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.personal-quota__rail-head { align-items: baseline; padding: 0 4px 9px; }
+.personal-quota__rail-head h3 { font-size: 13px; }
+.personal-quota__rail-head span,
+.personal-quota__caption,
+.personal-quota__cache { color: var(--ink-soft); font-size: 11px; line-height: 1.45; }
+
+.personal-quota__account-list {
+  display: grid;
+  gap: 8px;
+  max-height: 495px;
+  overflow: auto;
+  margin: 0;
+  padding: 3px;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--quota-edge) transparent;
+}
+
+.personal-quota__account-list li { min-width: 0; }
+
+.personal-quota__account {
+  display: grid;
+  gap: 7px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--quota-line);
+  border-radius: 8px;
+  background: var(--quota-raised);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.personal-quota__account:hover { border-color: var(--quota-sage); }
+.personal-quota__account[data-unassigned="true"] { border-style: dashed; background: var(--quota-paper); }
+.personal-quota__account[aria-pressed="true"] {
+  border-color: var(--quota-fill);
+  background: var(--quota-tint);
+  box-shadow: inset 3px 0 var(--quota-fill);
+}
+
+.personal-quota__account-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.personal-quota__avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 30px;
+  height: 30px;
+  border: 1px solid var(--quota-edge);
+  border-radius: 7px;
+  color: var(--quota-fill);
+  font: 700 12px/1 var(--font-mono);
+}
+
+.personal-quota__account[aria-pressed="true"] .personal-quota__avatar {
+  border-color: var(--quota-deep);
+  background: var(--quota-deep);
+  color: var(--quota-paper);
+}
+
+.personal-quota__identity { display: grid; gap: 2px; min-width: 0; }
+.personal-quota__identity strong {
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.personal-quota__account-id { color: var(--ink-soft); font: 10px/1.35 var(--font-mono); }
+.personal-quota__view-check { margin-inline-start: auto; color: var(--quota-deep); font-weight: 700; }
+.personal-quota__account-state { display: flex; gap: 7px; min-height: 14px; align-items: center; }
+.personal-quota__account-state > span { color: var(--quota-deep); font-size: 10px; font-weight: 650; }
+.personal-quota__account-state > span::before {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-inline-end: 5px;
+  border-radius: 50%;
+  background: var(--quota-fill);
+  content: "";
+  vertical-align: 2px;
+}
+.personal-quota__account-state > strong { margin-inline-start: auto; color: var(--quota-fill); font-size: 10px; }
+
+.personal-quota__mini-tokens {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding-top: 7px;
+  border-top: 1px solid var(--quota-line);
+}
+
+.personal-quota__mini-tokens > span { display: grid; gap: 2px; min-width: 0; }
+.personal-quota__mini-tokens small { color: var(--ink-soft); font-size: 10px; }
+.personal-quota__mini-tokens b { font: 700 13px/1.2 var(--font-display); font-variant-numeric: tabular-nums; }
+.personal-quota p.personal-quota__caption { margin: 8px 4px 0; }
+
+.personal-quota__detail { min-width: 0; padding: 18px; }
+.personal-quota__detail-head { align-items: flex-start; margin-bottom: 16px; }
+.personal-quota__detail-head h3 { overflow-wrap: anywhere; font: 700 19px/1.3 var(--font-display); }
+.personal-quota__view-label {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--quota-fill);
+  font: 650 11px/1.3 var(--font-mono);
+}
+
+.personal-quota__status,
+.personal-quota__scope {
+  width: fit-content;
+  padding: 4px 7px;
+  border: 1px solid var(--quota-line);
+  border-radius: 5px;
+  background: var(--quota-tint);
+  color: var(--quota-deep);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.personal-quota__status { border-radius: 999px; }
+.personal-quota__section { display: grid; gap: 9px; }
+.personal-quota__section + .personal-quota__section { margin-top: 17px; padding-top: 16px; border-top: 1px solid var(--quota-line); }
+.personal-quota__section-head { align-items: baseline; }
+.personal-quota__section-head h4 { font: 700 14px/1.35 var(--font-display); }
+
+.personal-quota__tokens {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--quota-line);
+  border-radius: 8px;
+  background: var(--quota-tint);
+}
+
+.personal-quota__tokens > div { min-width: 0; padding: 12px clamp(7px, 1.7vw, 15px); }
+.personal-quota__tokens > div + div { border-inline-start: 1px solid var(--quota-line); }
+.personal-quota__tokens dt { color: var(--ink-soft); font-size: 11px; line-height: 1.3; }
+.personal-quota__tokens dd {
+  margin-top: 4px;
+  font: 700 clamp(16px, 2.4vw, 26px)/1.15 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+
+.personal-quota__limits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.personal-quota__limit {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--quota-line);
+  border-radius: 8px;
+  background: var(--quota-paper);
+}
+
+.personal-quota__limit[data-stale="true"] { border-color: #ddc4b1; background: #f5eae1; }
+.personal-quota__limit-head { align-items: baseline; font-size: 13px; }
+.personal-quota__percent { color: var(--quota-fill); font: 700 19px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.personal-quota__percent small { color: var(--ink-soft); font: 600 10px/1 var(--font-body); }
+.personal-quota__limit:is([data-stale="true"], [data-high="true"]) { --quota-fill: var(--quota-stale); }
+.personal-quota__limit-meta { color: var(--ink-soft); font-size: 11px; line-height: 1.4; }
+.personal-quota__stale { color: var(--quota-stale); }
+
+.personal-quota progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 99px;
+  background: #e2e4da;
+  accent-color: var(--quota-fill);
+}
+
+.personal-quota progress::-webkit-progress-bar { background: #e2e4da; }
+.personal-quota progress::-webkit-progress-value { background: var(--quota-fill); border-radius: 99px; }
+.personal-quota progress::-moz-progress-bar { background: var(--quota-fill); border-radius: 99px; }
+.personal-quota__settings { padding-top: 7px; border-top: 1px solid var(--quota-line); color: var(--ink-soft); font-size: 11px; }
+.personal-quota__settings summary { display: flex; justify-content: space-between; align-items: center; cursor: pointer; list-style: none; }
+.personal-quota__settings summary::-webkit-details-marker { display: none; }
+.personal-quota__settings summary::after { color: var(--quota-fill); font: 700 15px/1 var(--font-mono); content: "+"; }
+.personal-quota__settings[open] summary::after { content: "−"; }
+.personal-quota__settings > :not(summary) { margin-top: 8px; }
+.personal-quota__actions,
+.personal-quota__actions label { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.personal-quota__actions :is(input, button) {
+  min-height: 28px;
+  padding: 4px 7px;
+  border: 1px solid var(--quota-edge);
+  border-radius: 5px;
+  background: var(--quota-raised);
+  color: var(--ink);
+  font: 600 11px/1.3 var(--font-body);
+}
+.personal-quota__actions input { width: 49px; }
+.personal-quota__actions button { cursor: pointer; }
+.personal-quota__actions button:hover { background: var(--quota-tint); }
+.personal-quota :is(input, button, summary):focus-visible { outline: 2px solid var(--quota-fill); outline-offset: 1px; }
+
+.personal-quota__empty {
+  padding: 14px;
+  border: 1px dashed var(--quota-edge);
+  border-radius: 8px;
+  background: var(--quota-paper);
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+@container (max-width: 830px) {
+  .personal-quota__workspace { grid-template-columns: 238px minmax(0, 1fr); }
+  .personal-quota__limits { grid-template-columns: minmax(0, 1fr); }
+}
+
+@container (max-width: 615px) {
+  .personal-quota__workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; border: 0; background: transparent; }
+  .personal-quota__rail { padding: 10px 0; border: 1px solid var(--quota-edge); border-radius: 9px; }
+  .personal-quota__rail-head { padding: 0 10px 7px; }
+  .personal-quota__account-list {
+    display: flex;
+    max-height: none;
+    padding: 3px 10px 5px;
+    overflow-x: auto;
+    scroll-padding-inline: 10px;
+    scroll-snap-type: x proximity;
+  }
+  .personal-quota__account-list li { flex: 0 0 min(256px, 85cqi); scroll-snap-align: start; }
+  .personal-quota p.personal-quota__caption { margin-inline: 10px; }
+  .personal-quota__detail { padding: 12px; border: 1px solid var(--quota-edge); border-radius: 9px; background: var(--quota-raised); }
+  .personal-quota__tokens dt { min-height: 2.6em; }
+}

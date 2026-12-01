@@ -36,6 +36,7 @@ import { registerCoreRoutes } from "./core-routes.js";
 import { persistCursorAccountUsage } from "./cursor-account-usage.js";
 import { startCursorOfficialRefreshLoop } from "./cursor-official-refresh.js";
 import { collectAntigravityKeyUsage } from "./official-key-usage-antigravity.js";
+import { captureAntigravityUsageAccounts, initializeAntigravityUsageAccounts } from "./antigravity-usage-accounts.js";
 import { collectCodexKeyUsage } from "./official-key-usage.js";
 import { collectZCodeKeyUsage } from "./official-key-usage-zcode.js";
 import { startOfficialKeyUsageRefreshLoop } from "./key-usage-refresh.js";
@@ -82,6 +83,7 @@ export function buildApp(input: BuildAppInput): MetricsApp {
 
   initializeLegacySchema(db);
   runDomainMigrations(db as unknown as SqliteDatabaseLike, input.now ?? (() => new Date()));
+  initializeAntigravityUsageAccounts(db as unknown as SqliteDatabaseLike);
 
   const app = Fastify();
   const metricsApp = Object.assign(app, {
@@ -138,6 +140,13 @@ export function buildApp(input: BuildAppInput): MetricsApp {
       signal,
       operation
     });
+  const captureAntigravityAccounts = () => {
+    try {
+      captureAntigravityUsageAccounts(db as unknown as SqliteDatabaseLike, input.now?.());
+    } catch (error) {
+      metricsApp.log.warn({ err: error }, "Antigravity account attribution failed");
+    }
+  };
 
   const sourceSyncAdapters: SyncAdapter[] = [];
   if (agentPaths !== null && canonicalEventLogPath !== undefined) {
@@ -344,7 +353,9 @@ export function buildApp(input: BuildAppInput): MetricsApp {
               cursorPath: agentPaths.antigravityCursorPath,
               ledgerPath: agentPaths.antigravityLedgerPath
             });
-            return projectAfterSourceSync();
+            const projected = await projectAfterSourceSync();
+            captureAntigravityAccounts();
+            return projected;
           });
           if (!signal.aborted) {
             try {
@@ -551,6 +562,9 @@ export function buildApp(input: BuildAppInput): MetricsApp {
               );
               if (succeededAdapterIds.length > 0) {
                 await projectAfterSourceSync();
+              }
+              if (succeededAdapterIds.includes("antigravity-acp@antigravity:default")) {
+                captureAntigravityAccounts();
               }
             });
             for (const adapterId of succeededAdapterIds) {

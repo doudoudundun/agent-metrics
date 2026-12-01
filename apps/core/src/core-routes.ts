@@ -36,6 +36,7 @@ import {
   toKeyUsageResponse
 } from "./official-key-usage.js";
 import { selectPersonalQuota } from "./personal-quota.js";
+import { selectAntigravityUsageAccounts } from "./antigravity-usage-accounts.js";
 import {
   selectOverviewRows,
   selectTokensByModel,
@@ -49,6 +50,7 @@ import {
 import {
   createPageCursor,
   InvalidCursorError,
+  queryRecord,
   readPageCursor,
   readPageLimit,
   resolveRequestScope,
@@ -298,11 +300,21 @@ export function registerCoreRoutes({
     return KeyUsageResponseSchema.parse(toKeyUsageResponse(snapshots));
   });
 
-  app.get("/api/personal-quota", async (_request, reply) => {
+  app.get("/api/personal-quota", async (request, reply) => {
     reply.header("cache-control", "no-store");
-    return PersonalQuotaResponseSchema.parse(
-      selectPersonalQuota(db as unknown as import("./domain-types.js").SqliteDatabaseLike)
-    );
+    const query = queryRecord(request.query);
+    // Requests from older dashboards used a seven-day rolling window.
+    const scope = readScope({
+      id: request.id,
+      query: query.mode === undefined && query.range === undefined ? { mode: "rolling", range: "week" } : query
+    }, reply);
+    if (!scope) return;
+    const database = db as unknown as SqliteDatabaseLike;
+    const now = new Date(scope.updatedAt);
+    return PersonalQuotaResponseSchema.parse({
+      ...selectPersonalQuota(database, now),
+      ...selectAntigravityUsageAccounts(database, now, { scope })
+    });
   });
 
   app.get("/api/token-trend", async (request, reply) => {

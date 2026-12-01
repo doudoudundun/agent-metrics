@@ -186,8 +186,8 @@ export function DashboardPage() {
     []
   );
   const personalQuotaLoader = useCallback(
-    (signal: AbortSignal) => fetchPersonalQuota(signal),
-    []
+    async (signal: AbortSignal) => ({ scopeKey, usage: await fetchPersonalQuota(scope, signal) }),
+    [scope, scopeKey]
   );
   const syncStatusLoader = useCallback(
     (signal: AbortSignal) => fetchSyncStatus(signal),
@@ -218,9 +218,10 @@ export function DashboardPage() {
   );
   const personalQuotaQuery = useQuery(
     queryClient,
-    "personal-quota",
+    `personal-quota:${scopeKey}`,
     personalQuotaLoader
   );
+  const personalQuota = personalQuotaQuery.data?.scopeKey === scopeKey ? personalQuotaQuery.data.usage : null;
   const syncQuery = useQuery(queryClient, "sync-status", syncStatusLoader);
 
   useEffect(() => {
@@ -567,8 +568,11 @@ export function DashboardPage() {
             }
           />
           <PersonalQuotaPanel
-            families={personalQuotaQuery.data?.families ?? []}
-            loading={personalQuotaQuery.status === "loading"}
+            families={personalQuota?.families ?? []}
+            accounts={personalQuota?.accounts}
+            unassigned={personalQuota?.unassigned}
+            scopeLabel={scopeLabel}
+            loading={personalQuota === null && personalQuotaQuery.status !== "error"}
             errorMessage={
               personalQuotaQuery.status === "error"
                 ? personalQuotaQuery.error?.message ?? "Unable to load your Antigravity usage."

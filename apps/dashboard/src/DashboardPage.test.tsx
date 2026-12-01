@@ -63,6 +63,7 @@ describe("DashboardPage", () => {
     vi.mocked(fetchSessionDetail).mockReset();
     vi.mocked(fetchCursorAccountUsage).mockReset();
     vi.mocked(fetchKeyUsage).mockReset();
+    vi.mocked(fetchPersonalQuota).mockReset();
     vi.mocked(fetchSyncRun).mockReset();
     vi.mocked(fetchSyncStatus).mockReset();
     vi.mocked(triggerSync).mockReset();
@@ -592,18 +593,51 @@ describe("DashboardPage", () => {
     fireEvent.change(end, { target: { value: "2026-08-07" } });
 
     await waitFor(() => {
+      const customScope = expect.objectContaining({
+        mode: "custom", startAt: expect.any(String), endAt: expect.any(String)
+      });
       expect(fetchOverview).toHaveBeenCalledWith(
-        expect.objectContaining({
-          mode: "custom",
-          startAt: expect.any(String),
-          endAt: expect.any(String)
-        }),
+        customScope,
         "all",
         expect.any(AbortSignal)
       );
+      expect(fetchPersonalQuota).toHaveBeenCalledWith(customScope, expect.any(AbortSignal));
     });
 
     view.unmount();
+  });
+
+  it("updates Antigravity tokens with the global time window without relabeling stale totals", async () => {
+    const accountUsage = (uncached: number) => ({
+      families: [],
+      accounts: [{
+        id: "example", label: "ex…le@example.test", selected: true, quotaObservedAt: null,
+        families: [], tokens: { uncached, cacheRead: 0, output: 0 }
+      }]
+    });
+    let resolveMonth: (usage: ReturnType<typeof accountUsage>) => void = () => {
+      throw new Error("Month request was not initialized.");
+    };
+    vi.mocked(fetchPersonalQuota).mockImplementation((scope) =>
+      scope.mode === "calendar" && scope.range === "month"
+        ? new Promise((resolve) => { resolveMonth = resolve; })
+        : Promise.resolve(accountUsage(123))
+    );
+    render(<DashboardPage />);
+    const quota = within(screen.getByRole("region", { name: "Antigravity usage" }));
+    await quota.findByText("This device · Today");
+    expect(quota.getAllByTitle("123 tokens")).toHaveLength(2);
+
+    fireEvent.click(within(screen.getByRole("region", { name: "Dashboard filters" })).getByRole("button", { name: "This Month" }));
+    await waitFor(() => expect(fetchPersonalQuota).toHaveBeenCalledWith(
+      { mode: "calendar", range: "month" }, expect.any(AbortSignal)
+    ));
+    expect(quota.getByText("Loading Antigravity usage…")).toBeInTheDocument();
+    expect(quota.queryAllByTitle("123 tokens")).toHaveLength(0);
+
+    resolveMonth(accountUsage(456));
+    await quota.findByText("This device · This Month");
+    expect(quota.getAllByTitle("456 tokens")).toHaveLength(2);
   });
 
   it("keeps data visible and reports terminal sync-run failures", async () => {

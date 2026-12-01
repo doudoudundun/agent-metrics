@@ -219,11 +219,12 @@ export async function fetchKeyUsage(signal?: AbortSignal): Promise<KeyUsageRespo
   );
 }
 
-export async function fetchPersonalQuota(signal?: AbortSignal): Promise<PersonalQuotaResponse> {
+export async function fetchPersonalQuota(scope: TimeScopeSelection, signal?: AbortSignal): Promise<PersonalQuotaResponse> {
+  const path = "/api/personal-quota";
   return parseContractResponse(
-    await fetchContractJson("/api/personal-quota", { signal }),
+    await fetchContractJson(`${path}?${buildScopeSearchParams(scope)}`, { signal }),
     PersonalQuotaResponseSchema,
-    "/api/personal-quota"
+    path
   );
 }
 

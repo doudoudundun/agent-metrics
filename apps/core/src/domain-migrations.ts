@@ -90,7 +90,7 @@ const CANONICAL_TABLES = [
   "sync_runs"
 ] as const;
 
-const OPTIONAL_CANONICAL_TABLES = ["cursor_account_usage", "official_key_usage"] as const;
+const OPTIONAL_CANONICAL_TABLES = ["cursor_account_usage", "official_key_usage", "antigravity_usage_accounts"] as const;
 
 
 export function runDomainMigrations(db: SqliteDatabaseLike, now: MigrationNow = new Date()): void {
@@ -466,6 +466,7 @@ const CANONICAL_COLUMNS: Record<string, string[]> = {
   tool_calls: ["source_instance_id", "session_id", "tool_call_id", "status"],
   tool_call_aliases: ["source_instance_id", "session_id", "observed_tool_call_id", "canonical_tool_call_id"],
   usage_events: ["event_id", "schema_version", "source_instance_id", "session_id", "input_token_semantics", "usage_measurement", "displayed_input_tokens", "usage_source"],
+  antigravity_usage_accounts: ["event_id", "account_id", "account_label"],
   pending_usage_migrations: ["event_id", "source_instance_id", "source_adapter", "usage_source"],
   projection_watermarks: ["projection_name", "updated_at"],
   sync_runs: ["run_id", "adapter_instance_id", "status", "accepted_at"],

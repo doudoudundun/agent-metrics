@@ -156,7 +156,7 @@ export function canRefreshCredentials(credentials: AntigravityCredentials): bool
   );
 }
 
-function resolveCredentialRoots(options: AntigravityCredentialOptions): {
+export function resolveCredentialRoots(options: AntigravityCredentialOptions): {
   providersRoot: string;
   cliHome: string | null;
   managerRoot: string | null;
@@ -198,38 +198,8 @@ function readAntigravityManagerAccount(
     return null;
   }
 
-  const targetIde = readNonEmptyString(index.current_target_ide);
-  const candidateIds =
-    targetIde === "classic"
-      ? [
-          index.current_classic_account_id,
-          index.current_account_id,
-          index.current_agy_account_id
-        ]
-      : [
-          index.current_agy_account_id,
-          index.current_account_id,
-          index.current_classic_account_id
-        ];
-
-  for (const rawId of candidateIds) {
-    const accountId = readNonEmptyString(rawId);
-    if (
-      accountId === null ||
-      accountId === "." ||
-      accountId === ".." ||
-      /[/\\]/u.test(accountId)
-    ) {
-      continue;
-    }
-
-    const detailPath = join(managerRoot, MANAGER_ACCOUNTS_DIR, `${accountId}.json`);
-    if (!existsSync(detailPath)) {
-      continue;
-    }
-
-    const detailRaw = readFileUtf8(detailPath);
-    const detail = detailRaw === null ? null : parseJsonRecord(detailRaw);
+  for (const id of selectedManagerAccountIds(index)) {
+    const detail = readManagerAccountDetail(managerRoot, id);
     if (detail === null) {
       continue;
     }
@@ -243,6 +213,44 @@ function readAntigravityManagerAccount(
   }
 
   return null;
+}
+
+function selectedManagerAccountIds(index: Record<string, unknown>): unknown[] {
+  const { current_agy_account_id, current_classic_account_id, current_account_id } = index;
+  return readNonEmptyString(index.current_target_ide) === "classic"
+    ? [current_classic_account_id, current_account_id, current_agy_account_id]
+    : [current_agy_account_id, current_account_id, current_classic_account_id];
+}
+
+function readManagerAccountDetail(root: string, rawId: unknown): Record<string, unknown> | null {
+  const id = readNonEmptyString(rawId);
+  if (id === null || id === "." || id === ".." || /[/\\]/u.test(id)) {
+    return null;
+  }
+  const raw = readFileUtf8(join(root, MANAGER_ACCOUNTS_DIR, `${id}.json`));
+  return raw === null ? null : parseJsonRecord(raw);
+}
+
+export function readAntigravityManagerQuotaAccounts(managerRoot: string | null): Array<{
+  email: string;
+  selected: boolean;
+  quota: Record<string, unknown> | null;
+}> {
+  if (managerRoot === null) return [];
+  const raw = readFileUtf8(join(managerRoot, MANAGER_ACCOUNTS_INDEX_FILE));
+  const index = raw === null ? null : parseJsonRecord(raw);
+  if (index === null || !Array.isArray(index.accounts)) return [];
+
+  const selectedId = selectedManagerAccountIds(index).find(
+    (id) => readManagerAccountDetail(managerRoot, id) !== null
+  );
+  return index.accounts.flatMap((entry: unknown) => {
+    const indexed = asRecord(entry);
+    const id = indexed?.id;
+    const detail = readManagerAccountDetail(managerRoot, id);
+    const email = readNonEmptyString(detail?.email ?? indexed?.email)?.toLowerCase();
+    return email === undefined ? [] : [{ email, selected: id === selectedId, quota: asRecord(detail?.quota) }];
+  });
 }
 
 function parseManagerTokenCredentials(
