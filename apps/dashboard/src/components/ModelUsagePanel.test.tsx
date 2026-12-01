@@ -124,12 +124,12 @@ describe("ModelUsagePanel", () => {
     expect(screen.getByRole("list", { name: "Cursor models" })).toBeInTheDocument();
   });
 
-  it("groups Antigravity planner and worker models under the Antigravity agent", () => {
+  it("shows both Antigravity base models under the Antigravity agent", () => {
     const { container } = render(
       <ModelUsagePanel
         rows={[
           modelRow({
-            model: "gemini-pro-orchestrator-neon",
+            model: "gemini-4-neon",
             sourceVendor: "antigravity",
             totalTokens: 900,
             inputTokens: 500,
@@ -138,7 +138,7 @@ describe("ModelUsagePanel", () => {
             cacheCreationTokens: 50
           }),
           modelRow({
-            model: "gemini-flash-worker-agy",
+            model: "gemini-4-hydrogen",
             sourceVendor: "antigravity",
             totalTokens: 400,
             inputTokens: 300,
@@ -155,8 +155,10 @@ describe("ModelUsagePanel", () => {
     expect(groups[0]).toHaveTextContent("Antigravity");
     expect(groups[0]).toHaveTextContent("2 models · 1,300 tokens");
     expect(screen.getByRole("list", { name: "Antigravity models" })).toBeInTheDocument();
-    expect(readRows(container)[0]).toHaveTextContent("gemini-pro-orchestrator-neon");
-    expect(readRows(container)[1]).toHaveTextContent("gemini-flash-worker-agy");
+    const rows = readRows(container);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent("gemini-4-neon");
+    expect(rows[1]).toHaveTextContent("gemini-4-hydrogen");
   });
 
   it("shows the agent-wide cache hit rate on the group header", () => {

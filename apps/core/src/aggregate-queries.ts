@@ -258,6 +258,19 @@ export function selectTokenUsageRows(
   return excludeCodexToolTiming(db, dropCursorGenerationShadowedByOfficial(rows));
 }
 
+/** Group Antigravity's role and thinking-level IDs by the model they serve. */
+function antigravityModelFamily(model: string): string {
+  switch (model) {
+    case "gemini-pro-orchestrator-neon":
+      return "gemini-4-neon";
+    case "gemini-flash-worker-agy":
+    case "gemini-4-hydrogen-orchestrator":
+      return "gemini-4-hydrogen";
+    default:
+      return model.replace(/^(gemini-4-(?:hydrogen|neon))-(?:tiered-)?(?:low|medium|high|xhigh)$/, "$1");
+  }
+}
+
 export function selectTokensByModel(
   db: MetricsDatabase,
   scope?: ResolvedTimeScope,
@@ -274,8 +287,9 @@ export function selectTokensByModel(
       continue;
     }
 
-    const model = normalizeModelId(row.model) ?? "unknown";
-    const usageMode = resolveUsageMode(model, row.service_tier);
+    const modelId = normalizeModelId(row.model) ?? "unknown";
+    const model = row.source_vendor === "antigravity" ? antigravityModelFamily(modelId) : modelId;
+    const usageMode = resolveUsageMode(modelId, row.service_tier);
     // Older sources spell out the default tier. Treat it as unmarked, while
     // keeping real service tiers separate for accurate billing and display.
     const normalizedTier = normalizeServiceTier(row.service_tier);
@@ -321,7 +335,7 @@ export function selectTokensByModel(
     // price contribute nothing but are tracked so an entirely unpriced model
     // still renders "—" instead of a misleading $0.00.
     const rowCostUsd = estimateCostUsd({
-      model: model === "unknown" ? null : model,
+      model: modelId === "unknown" ? null : modelId,
       inputTokens: row.input_tokens,
       outputTokens: row.output_tokens,
       cacheReadTokens: row.cache_read_input_tokens,

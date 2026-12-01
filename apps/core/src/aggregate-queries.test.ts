@@ -383,42 +383,35 @@ describe("selectTokensByModel", () => {
     db.close();
   });
 
-  it("keeps antigravity usage grouped per model with cost resolved through pricing", () => {
+  it("aggregates Antigravity role aliases and thinking levels under the two base models", () => {
     const db = createDb();
+    const variants = [
+      ["gemini-pro-orchestrator-neon", 1000, 100, 300, 1000, 1000],
+      ["gemini-4-neon-high", 1000, 300, 300, 2000, 3000],
+      ["gemini-flash-worker-agy", 500, 50, 100, 500, 400],
+      ["gemini-4-hydrogen-high", 500, 100, 100, 1500, 600],
+      ["gemini-4-hydrogen-medium", 500, 50, 100, null, null],
+      ["gemini-4-hydrogen-low", 500, 50, 100, null, null]
+    ] as const;
     seedUsage(db, [
-      // Planner / executor model ids observed in real antigravity ACP transcripts.
+      ...variants.map(([model, input, output, cache, decode, ttft]) =>
+        usageSeed({
+          eventId: model,
+          sourceVendor: "antigravity",
+          model,
+          usageSource: "antigravity-acp",
+          inputTokenSemantics: "delta",
+          displayedInputTokens: input,
+          outputTokens: output,
+          cacheReadTokens: cache,
+          decodeDurationMs: decode,
+          firstTokenLatencyMs: ttft
+        })
+      ),
       usageSeed({
-        eventId: "antigravity-planner",
-        sourceVendor: "antigravity",
-        model: "gemini-pro-orchestrator-neon",
-        usageSource: "antigravity-acp",
-        inputTokenSemantics: "delta",
-        displayedInputTokens: 1000,
-        outputTokens: 100
-      }),
-      usageSeed({
-        eventId: "antigravity-executor",
-        sourceVendor: "antigravity",
-        model: "gemini-flash-worker-agy",
-        usageSource: "antigravity-acp",
-        inputTokenSemantics: "delta",
-        displayedInputTokens: 500,
-        outputTokens: 50
-      }),
-      // A model with a published card proves antigravity rows are priced at all.
-      usageSeed({
-        eventId: "antigravity-priced",
-        sourceVendor: "antigravity",
-        model: "gemini-4-argon",
-        usageSource: "antigravity-acp",
-        inputTokenSemantics: "delta",
-        displayedInputTokens: 1_000_000,
-        outputTokens: 0
-      }),
-      usageSeed({
-        eventId: "cursor-argon",
+        eventId: "cursor-hydrogen",
         sourceVendor: "cursor",
-        model: "gemini-4-argon",
+        model: "gemini-4-hydrogen-high",
         usageSource: "cursor-official",
         inputTokenSemantics: "delta",
         displayedInputTokens: 10,
@@ -426,48 +419,54 @@ describe("selectTokensByModel", () => {
       })
     ]);
 
-    const rows = selectTokensByModel(db as unknown as MetricsDatabase);
-
-    expect(
-      rows
-        .filter((row) => row.sourceVendor === "antigravity")
-        .map((row) => [row.model, row.inputTokens, row.outputTokens, row.totalTokens])
-    ).toEqual([
-      ["gemini-4-argon", 1_000_000, 0, 1_000_000],
-      ["gemini-pro-orchestrator-neon", 1000, 100, 1100],
-      ["gemini-flash-worker-agy", 500, 50, 550]
+    const metricsDb = db as unknown as MetricsDatabase;
+    const rows = selectTokensByModel(metricsDb);
+    expect(rows).toMatchObject([
+      {
+        model: "gemini-4-neon",
+        sourceVendor: "antigravity",
+        usageMode: "standard",
+        serviceTier: null,
+        inputTokens: 2000,
+        outputTokens: 400,
+        cacheReadTokens: 600,
+        totalTokens: 3000,
+        cacheHitRate: 600 / 2600,
+        avgOutputTokensPerSecond: 400 / 3,
+        avgFirstTokenLatencyMs: 2000,
+        speedSampleCount: 2,
+        ttftSampleCount: 2
+      },
+      {
+        model: "gemini-4-hydrogen",
+        sourceVendor: "antigravity",
+        usageMode: "standard",
+        serviceTier: null,
+        inputTokens: 2000,
+        outputTokens: 250,
+        cacheReadTokens: 400,
+        totalTokens: 2650,
+        cacheHitRate: 400 / 2400,
+        avgOutputTokensPerSecond: 75,
+        avgFirstTokenLatencyMs: 500,
+        speedSampleCount: 2,
+        ttftSampleCount: 2
+      },
+      {
+        model: "gemini-4-hydrogen-high",
+        sourceVendor: "cursor",
+        inputTokens: 10,
+        totalTokens: 10
+      }
     ]);
-    // Planner and executor usage stay separate standard-mode rows. Their cost
-    // depends on the antigravity model cards, so only grouping is asserted here.
-    expect(rows.find((row) => row.model === "gemini-pro-orchestrator-neon")).toMatchObject({
-      sourceVendor: "antigravity",
-      usageMode: "standard",
-      serviceTier: null
-    });
-    expect(rows.find((row) => row.model === "gemini-flash-worker-agy")).toMatchObject({
-      sourceVendor: "antigravity",
-      usageMode: "standard",
-      serviceTier: null
-    });
-    // The same model under another vendor must not fold into the antigravity row.
-    expect(rows.find((row) => row.model === "gemini-4-argon" && row.sourceVendor === "cursor")).toMatchObject({
-      inputTokens: 10,
-      totalTokens: 10
-    });
-    // gemini-4-argon lists $2 per 1M input tokens.
-    expect(rows.find((row) => row.model === "gemini-4-argon" && row.sourceVendor === "antigravity")?.costUsd)
-      .toBeCloseTo(2, 9);
+    expect(rows[0].costUsd).toBeCloseTo(0.01209, 9);
+    expect(rows[1].costUsd).toBeCloseTo(0.004905, 9);
 
-    // The per-vendor filter keeps the antigravity grouping addressable end to end.
-    const antigravityUsage = selectTokenUsageRows(
-      db as unknown as MetricsDatabase,
-      undefined,
-      "antigravity"
-    );
-    expect(antigravityUsage).toHaveLength(3);
+    const antigravityUsage = selectTokenUsageRows(metricsDb, undefined, "antigravity");
+    expect(antigravityUsage).toHaveLength(variants.length);
     expect(antigravityUsage.every((row) => row.source_instance_id === "antigravity:default")).toBe(true);
     expect(new Set(antigravityUsage.map((row) => row.model))).toEqual(
-      new Set(["gemini-4-argon", "gemini-flash-worker-agy", "gemini-pro-orchestrator-neon"])
+      new Set(variants.map(([model]) => model))
     );
 
     db.close();

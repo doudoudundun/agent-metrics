@@ -726,7 +726,7 @@ describe("canonical V2 projection", () => {
     expect(models).toHaveLength(1);
     expect(models[0]).toMatchObject({
       sourceVendor: "antigravity",
-      model: "gemini-4-hydrogen-high",
+      model: "gemini-4-hydrogen",
       avgOutputTokensPerSecond: 200,
       avgFirstTokenLatencyMs: 2500,
       speedSampleCount: 1,

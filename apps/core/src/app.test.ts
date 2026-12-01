@@ -1167,7 +1167,7 @@ describe("ingestEventLog", () => {
       ],
       tokensByModel: [
         {
-          model: "gemini-flash-worker-agy",
+          model: "gemini-4-hydrogen",
           sourceVendor: "antigravity",
           totalTokens: 44089,
           inputTokens: 6808,
@@ -1176,7 +1176,7 @@ describe("ingestEventLog", () => {
           cacheCreationTokens: 0
         },
         {
-          model: "gemini-pro-orchestrator-neon",
+          model: "gemini-4-neon",
           sourceVendor: "antigravity",
           totalTokens: 37016,
           inputTokens: 3573,
