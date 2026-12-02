@@ -75,6 +75,7 @@ export type TokenUsageOverviewRow = {
   provider_host: string | null;
   decode_duration_ms: number | null;
   first_token_latency_ms: number | null;
+  antigravity_has_response_text?: 0 | 1 | null;
 };
 
 /**
@@ -249,8 +250,21 @@ export function selectTokenUsageRows(
         provider_id,
         provider_host,
         decode_duration_ms,
-        first_token_latency_ms
-      FROM additive_usage_events${andWhere(window, "usage_measurement = 'increment'")}
+        first_token_latency_ms,
+        CASE WHEN source_vendor = 'antigravity' AND decode_duration_ms > 0 THEN EXISTS (
+          SELECT 1
+          FROM normalized_events AS response
+          WHERE response.source_instance_id = usage.source_instance_id
+            AND response.session_id = usage.session_id
+            AND response.event_type = 'assistant.responded'
+            AND response.timestamp = usage.occurred_at
+            AND CASE WHEN json_valid(response.payload_json) THEN
+              json_extract(response.payload_json, '$.message_id') = usage.message_id
+              AND json_type(response.payload_json, '$.response_chars') = 'integer'
+              AND json_extract(response.payload_json, '$.response_chars') > 0
+            END
+        ) END AS antigravity_has_response_text
+      FROM additive_usage_events AS usage${andWhere(window, "usage_measurement = 'increment'")}
       ORDER BY occurred_at ASC, event_id ASC`
     )
     .all(...window.params);
@@ -347,13 +361,13 @@ export function selectTokensByModel(
       current.costUsd += rowCostUsd;
       current.pricedRows += 1;
     }
-    // Output tokens per second is a duration-weighted aggregate (total output /
-    // total decode time), not an average of per-request rates. Rows without a
-    // positive decode duration or without TTFT stay out of that statistic.
+    // Divide total output by total decode time over qualifying samples.
+    // Antigravity requires a matching response with text to exclude tool-only replies.
     if (
       row.decode_duration_ms !== null &&
       Number.isFinite(row.decode_duration_ms) &&
-      row.decode_duration_ms > 0
+      row.decode_duration_ms > 0 &&
+      (row.source_vendor !== "antigravity" || row.antigravity_has_response_text === 1)
     ) {
       current.decodeMs += row.decode_duration_ms;
       current.decodedOutputTokens += row.output_tokens;

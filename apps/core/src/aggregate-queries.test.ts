@@ -1,4 +1,5 @@
 import Database from "better-sqlite3";
+import { toNormalizedEventV2 } from "@agent-metrics/event-schema";
 import { describe, expect, it } from "vitest";
 import {
   selectOverviewRows,
@@ -7,6 +8,7 @@ import {
 } from "./aggregate-queries.js";
 import { selectWidgetSnapshot } from "./canonical-queries.js";
 import { runDomainMigrations, type SqliteDatabaseLike } from "./domain-migrations.js";
+import { projectNormalizedEvents } from "./domain-projection.js";
 import type { MetricsDatabase } from "./core-types.js";
 import { selectSourceBreakdown, selectTokenTrend } from "./session-queries.js";
 import type { ResolvedTimeScope } from "./time-scope.js";
@@ -383,15 +385,15 @@ describe("selectTokensByModel", () => {
     db.close();
   });
 
-  it("aggregates Antigravity role aliases and thinking levels under the two base models", () => {
+  it("groups Antigravity aliases and uses only responses with text for speed", () => {
     const db = createDb();
     const variants = [
-      ["gemini-pro-orchestrator-neon", 1000, 100, 300, 1000, 1000],
-      ["gemini-4-neon-high", 1000, 300, 300, 2000, 3000],
-      ["gemini-flash-worker-agy", 500, 50, 100, 500, 400],
-      ["gemini-4-hydrogen-high", 500, 100, 100, 1500, 600],
-      ["gemini-4-hydrogen-medium", 500, 50, 100, null, null],
-      ["gemini-4-hydrogen-low", 500, 50, 100, null, null]
+      ["gemini-pro-orchestrator-neon", 1000, 100, 300, 1000, 1000, 12],
+      ["gemini-4-neon-high", 1000, 300, 300, 2000, 3000, 30],
+      ["gemini-flash-worker-agy", 500, 50, 100, 500, 400, 15],
+      ["gemini-4-hydrogen-high", 500, 100, 100, 1500, 600, 0],
+      ["gemini-4-hydrogen-medium", 500, 50, 100, 10, null, null],
+      ["gemini-4-hydrogen-low", 500, 50, 100, null, null, null]
     ] as const;
     seedUsage(db, [
       ...variants.map(([model, input, output, cache, decode, ttft]) =>
@@ -418,6 +420,21 @@ describe("selectTokensByModel", () => {
         outputTokens: 0
       })
     ]);
+    projectNormalizedEvents(db, variants.flatMap(([model, , , , , , responseChars]) =>
+      responseChars === null ? [] : [toNormalizedEventV2({
+        event_id: `response-${model}`,
+        session_id: "ses-1",
+        timestamp: "2026-10-09T10:00:00.000Z",
+        source_vendor: "antigravity",
+        source_adapter: "antigravity-acp",
+        workspace_path: ".",
+        type: "assistant.responded",
+        message_id: `msg-${model}`,
+        model,
+        stop_reason: null,
+        response_chars: responseChars
+      })]
+    ));
 
     const metricsDb = db as unknown as MetricsDatabase;
     const rows = selectTokensByModel(metricsDb);
@@ -447,9 +464,9 @@ describe("selectTokensByModel", () => {
         cacheReadTokens: 400,
         totalTokens: 2650,
         cacheHitRate: 400 / 2400,
-        avgOutputTokensPerSecond: 75,
+        avgOutputTokensPerSecond: 100,
         avgFirstTokenLatencyMs: 500,
-        speedSampleCount: 2,
+        speedSampleCount: 1,
         ttftSampleCount: 2
       },
       {
