@@ -34,6 +34,23 @@ export function resolveWidgetBounds(input: {
   return { x, y, width, height };
 }
 
+export function resolveWidgetShape({ width, height }: Pick<WindowBounds, "width" | "height">): WindowBounds[] {
+  // Match the compact breakpoint and resting corner radii in the widget renderer.
+  const radius = Math.min(width < 160 ? 24 : 20, Math.floor(Math.min(width, height) / 2));
+  const rows: WindowBounds[] = [];
+  if (height > 2 * radius) {
+    rows.push({ x: 0, y: radius, width, height: height - 2 * radius });
+  }
+  for (let y = 0; y < radius; y++) {
+    // Keep each row inside the opaque curve so the CSS antialiasing cannot show the native frame.
+    const distance = radius - y;
+    const inset = Math.ceil(radius - Math.sqrt(radius * radius - distance * distance));
+    const row = { x: inset, y, width: width - 2 * inset, height: 1 };
+    rows.push(row, { ...row, y: height - 1 - y });
+  }
+  return rows;
+}
+
 export function clampWidgetBounds(bounds: WindowBounds, workArea: DisplayWorkArea): WindowBounds {
   const width = Math.min(Math.max(1, bounds.width), workArea.width);
   const height = Math.min(Math.max(1, bounds.height), workArea.height);

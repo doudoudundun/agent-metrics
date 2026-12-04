@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampWidgetBounds, normalizeWidgetAnchor, resolveWidgetBounds } from "./widget-layout.js";
+import { clampWidgetBounds, normalizeWidgetAnchor, resolveWidgetBounds, resolveWidgetShape } from "./widget-layout.js";
 
 const workArea = { x: 100, y: 50, width: 1200, height: 800 };
 
@@ -67,5 +67,26 @@ describe("widget layout", () => {
       width: 500,
       height: 500
     });
+  });
+
+  it.each([
+    { width: 88, height: 88, radius: 24 },
+    { width: 384, height: 340, radius: 20 }
+  ])("clips the native corners while keeping the center of a $width x $height widget", ({ width, height, radius }) => {
+    const shape = resolveWidgetShape({ width, height });
+    expect(shape.filter(({ y }) => y === 0 || y === height - 1)).toEqual([
+      { x: radius, y: 0, width: width - 2 * radius, height: 1 },
+      { x: radius, y: height - 1, width: width - 2 * radius, height: 1 }
+    ]);
+    for (let y = 0; y < height; y++) {
+      const row = shape.find((rect) => y >= rect.y && y < rect.y + rect.height);
+      expect(row?.x).toBeLessThan(width / 2);
+      expect(row?.width).toBe(width - 2 * (row?.x ?? 0));
+    }
+    for (const row of shape.filter(({ y }) => y < radius)) {
+      const x = radius - row.x;
+      const y = radius - row.y;
+      expect(x * x + y * y).toBeLessThanOrEqual(radius * radius);
+    }
   });
 });

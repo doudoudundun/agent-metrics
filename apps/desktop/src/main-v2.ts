@@ -36,6 +36,7 @@ import {
   clampWidgetBounds,
   normalizeWidgetAnchor,
   resolveWidgetBounds,
+  resolveWidgetShape,
   type DisplayWorkArea
 } from "./widget-layout.js";
 import {
@@ -237,6 +238,24 @@ function ensureWidgetWindow(): any | null {
   configureRendererWindow(widgetWindow, "widget");
   assertWidgetAlwaysOnTop(widgetWindow);
   widgetWindow.setIgnoreMouseEvents?.(false);
+  if (process.platform === "win32") {
+    const window = widgetWindow;
+    let previousShape = "";
+    const updateShape = () => {
+      const bounds = window.getBounds();
+      const { scaleFactor } = screen.getDisplayMatching(bounds);
+      const shape = `${bounds.width}x${bounds.height}@${scaleFactor}`;
+      if (shape === previousShape) {
+        return;
+      }
+      previousShape = shape;
+      // Windows can paint an inactive title bar behind the CSS-transparent corners.
+      window.setShape(resolveWidgetShape(bounds));
+    };
+    window.on("resize", updateShape);
+    window.on("move", updateShape);
+    updateShape();
+  }
   // macOS: keep the floating Widget visible across Spaces and on the desktop layer
   // (equivalent of the legacy orb's Space behavior). Windows falls through; the
   // always-on-top floating level is set above.
