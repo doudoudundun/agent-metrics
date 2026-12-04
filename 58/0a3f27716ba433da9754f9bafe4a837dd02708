@@ -1,0 +1,25 @@
+apps/desktop/src/widget-layout.ts
+  s_0ab147e5f8a987::t_93f263183c4d04 37-44,48-53
+  s_0ab147e5f8a987::t_eac98188204ac7 45-47
+apps/desktop/src/widget-layout.test.ts
+  s_0ab147e5f8a987::t_93f263183c4d04 2,71-72,76-77,80-84,90
+  s_0ab147e5f8a987::t_eac98188204ac7 73-75,78-79,85-89
+apps/desktop/src/main-v2.ts
+  s_0ab147e5f8a987::t_93f263183c4d04 39,241-258
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.8",
+  "base_commit_sha": "580a3f27716ba433da9754f9bafe4a837dd02708",
+  "prompts": {},
+  "sessions": {
+    "s_0ab147e5f8a987": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23fad-56d6-7f22-8f08-a104a344889a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "doudoudundun <1103992580@qq.com>"
+    }
+  }
+}
